@@ -38,6 +38,11 @@ export interface MarkdownSettings {
 	codeBlockIndent?: string; // default: "  "
 }
 
+export interface SkillValidationSettings {
+	ignoreUnknownFields?: boolean; // default: false
+	ignoreNameMismatch?: boolean; // default: false
+}
+
 /**
  * Package source for npm/git packages.
  * - String form: load all resources from the package
@@ -84,6 +89,7 @@ export interface Settings {
 	autocompleteMaxVisible?: number; // Max visible items in autocomplete dropdown (default: 5)
 	showHardwareCursor?: boolean; // Show terminal cursor while still positioning it for IME
 	markdown?: MarkdownSettings;
+	skillValidation?: SkillValidationSettings;
 }
 
 /** Deep merge settings: project/overrides take precedence, nested objects merge recursively */
@@ -686,5 +692,27 @@ export class SettingsManager {
 
 	getCodeBlockIndent(): string {
 		return this.settings.markdown?.codeBlockIndent ?? "  ";
+	}
+
+	getSkillValidationSettings(): SkillValidationSettings {
+		return this.settings.skillValidation ?? {};
+	}
+
+	setSkillIgnoreUnknownFields(ignore: boolean): void {
+		if (!this.globalSettings.skillValidation) {
+			this.globalSettings.skillValidation = {};
+		}
+		this.globalSettings.skillValidation.ignoreUnknownFields = ignore;
+		this.markModified("skillValidation", "ignoreUnknownFields");
+		this.save();
+	}
+
+	setSkillIgnoreNameMismatch(ignore: boolean): void {
+		if (!this.globalSettings.skillValidation) {
+			this.globalSettings.skillValidation = {};
+		}
+		this.globalSettings.skillValidation.ignoreNameMismatch = ignore;
+		this.markModified("skillValidation", "ignoreNameMismatch");
+		this.save();
 	}
 }

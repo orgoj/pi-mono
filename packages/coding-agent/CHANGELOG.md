@@ -1,5 +1,11 @@
 # Changelog
 
+## [Unreleased]
+
+### Added
+
+- Added `skillValidation` setting to suppress validation warnings for third-party skills. Supports `ignoreUnknownFields` and `ignoreNameMismatch`.
+
 ## [0.50.3] - 2026-01-29
 
 ### New Features

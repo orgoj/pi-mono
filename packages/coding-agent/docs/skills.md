@@ -180,6 +180,19 @@ Pi validates skills against the Agent Skills standard. Most issues produce warni
 
 **Exception:** Skills with missing description are not loaded.
 
+### Suppressing Validation Warnings
+
+If you use skills from other tools (e.g., Claude Code) that use non-standard frontmatter fields or directory naming conventions, you can suppress these warnings in `settings.json`:
+
+```json
+{
+  "skillValidation": {
+    "ignoreUnknownFields": true,
+    "ignoreNameMismatch": true
+  }
+}
+```
+
 Name collisions (same name from different locations) warn and keep the first skill found.
 
 ## Example

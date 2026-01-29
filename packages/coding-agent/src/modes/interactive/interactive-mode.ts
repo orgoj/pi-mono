@@ -2984,6 +2984,8 @@ export class InteractiveMode {
 					editorPaddingX: this.settingsManager.getEditorPaddingX(),
 					autocompleteMaxVisible: this.settingsManager.getAutocompleteMaxVisible(),
 					quietStartup: this.settingsManager.getQuietStartup(),
+					skillIgnoreUnknownFields: this.settingsManager.getSkillValidationSettings().ignoreUnknownFields ?? false,
+					skillIgnoreNameMismatch: this.settingsManager.getSkillValidationSettings().ignoreNameMismatch ?? false,
 				},
 				{
 					onAutoCompactChange: (enabled) => {
@@ -3071,6 +3073,12 @@ export class InteractiveMode {
 						if (this.editor !== this.defaultEditor && this.editor.setAutocompleteMaxVisible !== undefined) {
 							this.editor.setAutocompleteMaxVisible(maxVisible);
 						}
+					},
+					onSkillIgnoreUnknownFieldsChange: (ignore) => {
+						this.settingsManager.setSkillIgnoreUnknownFields(ignore);
+					},
+					onSkillIgnoreNameMismatchChange: (ignore) => {
+						this.settingsManager.setSkillIgnoreNameMismatch(ignore);
 					},
 					onCancel: () => {
 						done();

@@ -40,6 +40,8 @@ export interface SettingsConfig {
 	editorPaddingX: number;
 	autocompleteMaxVisible: number;
 	quietStartup: boolean;
+	skillIgnoreUnknownFields: boolean;
+	skillIgnoreNameMismatch: boolean;
 }
 
 export interface SettingsCallbacks {
@@ -60,6 +62,8 @@ export interface SettingsCallbacks {
 	onEditorPaddingXChange: (padding: number) => void;
 	onAutocompleteMaxVisibleChange: (maxVisible: number) => void;
 	onQuietStartupChange: (enabled: boolean) => void;
+	onSkillIgnoreUnknownFieldsChange: (ignore: boolean) => void;
+	onSkillIgnoreNameMismatchChange: (ignore: boolean) => void;
 	onCancel: () => void;
 }
 
@@ -282,6 +286,22 @@ export class SettingsSelectorComponent extends Container {
 			values: ["true", "false"],
 		});
 
+		// Skill validation settings
+		items.splice(items.findIndex((item) => item.id === "skill-commands") + 1, 0, {
+			id: "skill-ignore-unknown",
+			label: "Skill: Ignore unknown fields",
+			description: "Suppress warnings for unknown frontmatter fields in skills",
+			currentValue: config.skillIgnoreUnknownFields ? "true" : "false",
+			values: ["true", "false"],
+		});
+		items.splice(items.findIndex((item) => item.id === "skill-ignore-unknown") + 1, 0, {
+			id: "skill-ignore-name-mismatch",
+			label: "Skill: Ignore name mismatch",
+			description: "Suppress warnings when skill name doesn't match its directory",
+			currentValue: config.skillIgnoreNameMismatch ? "true" : "false",
+			values: ["true", "false"],
+		});
+
 		// Hardware cursor toggle (insert after skill-commands)
 		const skillCommandsIndex = items.findIndex((item) => item.id === "skill-commands");
 		items.splice(skillCommandsIndex + 1, 0, {
@@ -362,6 +382,12 @@ export class SettingsSelectorComponent extends Container {
 						break;
 					case "autocomplete-max-visible":
 						callbacks.onAutocompleteMaxVisibleChange(parseInt(newValue, 10));
+						break;
+					case "skill-ignore-unknown":
+						callbacks.onSkillIgnoreUnknownFieldsChange(newValue === "true");
+						break;
+					case "skill-ignore-name-mismatch":
+						callbacks.onSkillIgnoreNameMismatchChange(newValue === "true");
 						break;
 				}
 			},
