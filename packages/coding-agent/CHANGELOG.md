@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+### Added
+
+- Added support for single-character hotkeys in extension selection dialogs. Extensions can now provide a `hotkeys` mapping (e.g., `{ "y": "Yes", "n": "No" }`) in `ExtensionUIDialogOptions`.
+- `ExtensionSelectorComponent` is now more easily extendable by extensions (fields changed from `private` to `protected`).
+
 ## [0.50.4] - 2026-01-30
 
 ### New Features

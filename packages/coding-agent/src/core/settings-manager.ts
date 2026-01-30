@@ -84,6 +84,7 @@ export interface Settings {
 	autocompleteMaxVisible?: number; // Max visible items in autocomplete dropdown (default: 5)
 	showHardwareCursor?: boolean; // Show terminal cursor while still positioning it for IME
 	markdown?: MarkdownSettings;
+	dialogHotkeys?: Record<string, string>; // Global hotkey mapping for selection dialogs (e.g. { "y": "Yes", "n": "No" })
 }
 
 /** Deep merge settings: project/overrides take precedence, nested objects merge recursively */
@@ -704,5 +705,9 @@ export class SettingsManager {
 
 	getCodeBlockIndent(): string {
 		return this.settings.markdown?.codeBlockIndent ?? "  ";
+	}
+
+	getDialogHotkeys(): Record<string, string> | undefined {
+		return this.settings.dialogHotkeys;
 	}
 }

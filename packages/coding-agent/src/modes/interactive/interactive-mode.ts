@@ -1409,6 +1409,9 @@ export class InteractiveMode {
 			};
 			opts?.signal?.addEventListener("abort", onAbort, { once: true });
 
+			const globalHotkeys = this.settingsManager.getDialogHotkeys();
+			const mergedHotkeys = { ...globalHotkeys, ...opts?.hotkeys };
+
 			this.extensionSelector = new ExtensionSelectorComponent(
 				title,
 				options,
@@ -1422,7 +1425,7 @@ export class InteractiveMode {
 					this.hideExtensionSelector();
 					resolve(undefined);
 				},
-				{ tui: this.ui, timeout: opts?.timeout },
+				{ tui: this.ui, timeout: opts?.timeout, hotkeys: mergedHotkeys },
 			);
 
 			this.editorContainer.clear();
