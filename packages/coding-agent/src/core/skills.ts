@@ -50,10 +50,10 @@ export interface LoadSkillsResult {
  * Validate skill name per Agent Skills spec.
  * Returns array of validation error messages (empty if valid).
  */
-function validateName(name: string, parentDirName: string): string[] {
+function validateName(name: string, parentDirName: string, ignoreNameMismatch?: boolean): string[] {
 	const errors: string[] = [];
 
-	if (name !== parentDirName) {
+	if (!ignoreNameMismatch && name !== parentDirName) {
 		errors.push(`name "${name}" does not match parent directory "${parentDirName}"`);
 	}
 
@@ -109,6 +109,11 @@ export interface LoadSkillsFromDirOptions {
 	dir: string;
 	/** Source identifier for these skills */
 	source: string;
+	/** Validation settings */
+	validation?: {
+		ignoreUnknownFields?: boolean;
+		ignoreNameMismatch?: boolean;
+	};
 }
 
 /**
@@ -119,11 +124,19 @@ export interface LoadSkillsFromDirOptions {
  * - recursive SKILL.md under subdirectories
  */
 export function loadSkillsFromDir(options: LoadSkillsFromDirOptions): LoadSkillsResult {
-	const { dir, source } = options;
-	return loadSkillsFromDirInternal(dir, source, true);
+	const { dir, source, validation } = options;
+	return loadSkillsFromDirInternal(dir, source, true, validation);
 }
 
-function loadSkillsFromDirInternal(dir: string, source: string, includeRootFiles: boolean): LoadSkillsResult {
+function loadSkillsFromDirInternal(
+	dir: string,
+	source: string,
+	includeRootFiles: boolean,
+	validation?: {
+		ignoreUnknownFields?: boolean;
+		ignoreNameMismatch?: boolean;
+	},
+): LoadSkillsResult {
 	const skills: Skill[] = [];
 	const diagnostics: ResourceDiagnostic[] = [];
 
@@ -161,7 +174,7 @@ function loadSkillsFromDirInternal(dir: string, source: string, includeRootFiles
 			}
 
 			if (isDirectory) {
-				const subResult = loadSkillsFromDirInternal(fullPath, source, false);
+				const subResult = loadSkillsFromDirInternal(fullPath, source, false, validation);
 				skills.push(...subResult.skills);
 				diagnostics.push(...subResult.diagnostics);
 				continue;
@@ -177,7 +190,7 @@ function loadSkillsFromDirInternal(dir: string, source: string, includeRootFiles
 				continue;
 			}
 
-			const result = loadSkillFromFile(fullPath, source);
+			const result = loadSkillFromFile(fullPath, source, validation);
 			if (result.skill) {
 				skills.push(result.skill);
 			}
@@ -191,6 +204,10 @@ function loadSkillsFromDirInternal(dir: string, source: string, includeRootFiles
 function loadSkillFromFile(
 	filePath: string,
 	source: string,
+	validation?: {
+		ignoreUnknownFields?: boolean;
+		ignoreNameMismatch?: boolean;
+	},
 ): { skill: Skill | null; diagnostics: ResourceDiagnostic[] } {
 	const diagnostics: ResourceDiagnostic[] = [];
 
@@ -202,9 +219,11 @@ function loadSkillFromFile(
 		const parentDirName = basename(skillDir);
 
 		// Validate frontmatter fields
-		const fieldErrors = validateFrontmatterFields(allKeys);
-		for (const error of fieldErrors) {
-			diagnostics.push({ type: "warning", message: error, path: filePath });
+		if (!validation?.ignoreUnknownFields) {
+			const fieldErrors = validateFrontmatterFields(allKeys);
+			for (const error of fieldErrors) {
+				diagnostics.push({ type: "warning", message: error, path: filePath });
+			}
 		}
 
 		// Validate description
@@ -217,7 +236,7 @@ function loadSkillFromFile(
 		const name = frontmatter.name || parentDirName;
 
 		// Validate name
-		const nameErrors = validateName(name, parentDirName);
+		const nameErrors = validateName(name, parentDirName, validation?.ignoreNameMismatch);
 		for (const error of nameErrors) {
 			diagnostics.push({ type: "warning", message: error, path: filePath });
 		}
@@ -299,6 +318,11 @@ export interface LoadSkillsOptions {
 	skillPaths?: string[];
 	/** Include default skills directories. Default: true */
 	includeDefaults?: boolean;
+	/** Validation settings */
+	validation?: {
+		ignoreUnknownFields?: boolean;
+		ignoreNameMismatch?: boolean;
+	};
 }
 
 function normalizePath(input: string): string {
@@ -319,7 +343,7 @@ function resolveSkillPath(p: string, cwd: string): string {
  * Returns skills and any validation diagnostics.
  */
 export function loadSkills(options: LoadSkillsOptions = {}): LoadSkillsResult {
-	const { cwd = process.cwd(), agentDir, skillPaths = [], includeDefaults = true } = options;
+	const { cwd = process.cwd(), agentDir, skillPaths = [], includeDefaults = true, validation } = options;
 
 	// Resolve agentDir - if not provided, use default from config
 	const resolvedAgentDir = agentDir ?? getAgentDir();
@@ -366,8 +390,8 @@ export function loadSkills(options: LoadSkillsOptions = {}): LoadSkillsResult {
 	}
 
 	if (includeDefaults) {
-		addSkills(loadSkillsFromDirInternal(join(resolvedAgentDir, "skills"), "user", true));
-		addSkills(loadSkillsFromDirInternal(resolve(cwd, CONFIG_DIR_NAME, "skills"), "project", true));
+		addSkills(loadSkillsFromDirInternal(join(resolvedAgentDir, "skills"), "user", true, validation));
+		addSkills(loadSkillsFromDirInternal(resolve(cwd, CONFIG_DIR_NAME, "skills"), "project", true, validation));
 	}
 
 	const userSkillsDir = join(resolvedAgentDir, "skills");
@@ -401,9 +425,9 @@ export function loadSkills(options: LoadSkillsOptions = {}): LoadSkillsResult {
 			const stats = statSync(resolvedPath);
 			const source = getSource(resolvedPath);
 			if (stats.isDirectory()) {
-				addSkills(loadSkillsFromDirInternal(resolvedPath, source, true));
+				addSkills(loadSkillsFromDirInternal(resolvedPath, source, true, validation));
 			} else if (stats.isFile() && resolvedPath.endsWith(".md")) {
-				const result = loadSkillFromFile(resolvedPath, source);
+				const result = loadSkillFromFile(resolvedPath, source, validation);
 				if (result.skill) {
 					addSkills({ skills: [result.skill], diagnostics: result.diagnostics });
 				} else {
